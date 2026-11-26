@@ -6,6 +6,7 @@ const { optionalAuth, authenticateToken, requireActiveEmployer, requireVerifiedE
 const { cleanStr, safeJson } = require('../lib/validate');
 const { todayKigali, isValidYmd } = require('../lib/time');
 const { audit } = require('../lib/audit');
+const { generateQrToken } = require('./qr');
 
 const JOB_TYPES = ['full-time', 'part-time', 'contract', 'temporary', 'internship', 'freelance', 'volunteer'];
 const WORKPLACES = ['on-site', 'remote', 'hybrid'];
@@ -124,7 +125,7 @@ router.get('/', optionalAuth, async (req, res) => {
       total = c.rows[0].n;
     }
     res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
-    res.json({ jobs: result.rows.map(({ total_count, ...j }) => j), total, limit, offset });
+    res.json({ jobs: result.rows.map(({ total_count, qr_token, qr_scans, ...j }) => j), total, limit, offset });
   } catch (err) {
     console.error('Fetch jobs error:', err.message);
     res.status(500).json({ message: 'Error retrieving job listings.' });
@@ -164,10 +165,15 @@ router.get('/:id', optionalAuth, async (req, res) => {
         hasReported = rep.rowCount > 0;
       }
     }
-    const { employer_user_id, employer_status, ...job } = row;
+    const { employer_user_id, employer_status, qr_token, qr_scans, ...job } = row;
     // has_reported is specific to the visitor, so shared caches (CDN/proxy) must never store this response
     if (!req.user) res.set('Cache-Control', 'private, max-age=30, stale-while-revalidate=120');
-    res.json({ job: { ...job, ...(isOwner ? { employer_user_id } : {}), applicant_count: count.rows[0].n }, has_applied: !!application, has_reported: hasReported, application });
+    res.json({
+      job: { ...job, ...(isOwner ? { employer_user_id, qr_token, qr_scans } : {}), applicant_count: count.rows[0].n },
+      has_applied: !!application,
+      has_reported: hasReported,
+      application,
+    });
   } catch (err) {
     console.error('Get job details error:', err.message);
     res.status(500).json({ message: 'Error retrieving job posting.' });
@@ -185,13 +191,14 @@ router.post('/', authenticateToken, requireActiveEmployer, requireVerifiedEmail,
     if (!emp.rows.length) return res.status(404).json({ message: 'Employer profile not found for this user.' });
 
     const description = v.description || v.responsibilities || '';
+    const qrToken = generateQrToken();
     const job = await query(
       `INSERT INTO jobs (employer_id, title, category, job_type, workplace_type, location, salary_range, working_conditions,
-                         responsibilities, description, requirements, benefits, custom_fields, deadline, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'active') RETURNING *`,
+                         responsibilities, description, requirements, benefits, custom_fields, deadline, status, qr_token)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'active',$15) RETURNING *`,
       [emp.rows[0].id, v.title, v.category || 'Hospitality & Services', v.job_type || 'full-time', v.workplace_type || 'On-site', v.location,
        v.salary_range || '', v.working_conditions || '', v.responsibilities || description, description, v.requirements || '', v.benefits || '',
-       v.custom_fields || '[]', v.deadline || null]);
+       v.custom_fields || '[]', v.deadline || null, qrToken]);
     res.status(201).json({ message: 'Job posted successfully!', job: job.rows[0] });
   } catch (err) {
     console.error('Job creation error:', err.message);
@@ -247,6 +254,30 @@ router.delete('/:id', authenticateToken, requireActiveEmployer, async (req, res)
   } catch (err) {
     console.error('Delete job error:', err.message);
     res.status(500).json({ message: 'Failed to remove job posting.' });
+  }
+});
+
+// 5b. Rotate (or generate) the secure QR redirect token for a job posting
+router.post('/:id/qr/rotate', authenticateToken, requireActiveEmployer, async (req, res) => {
+  try {
+    const jobId = parseInt(req.params.id, 10);
+    if (!Number.isInteger(jobId)) return res.status(404).json({ message: 'Job not found.' });
+    const existing = await query('SELECT j.id, j.status, e.user_id AS employer_user_id FROM jobs j JOIN employers e ON j.employer_id = e.id WHERE j.id = $1', [jobId]);
+    if (!existing.rows.length) return res.status(404).json({ message: 'Job not found.' });
+    if (req.user.role !== 'admin' && existing.rows[0].employer_user_id !== req.user.id) {
+      return res.status(403).json({ message: 'You are not authorized to manage QR codes for this job.' });
+    }
+    if (existing.rows[0].status === 'removed' && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'This job posting was removed by moderation.' });
+    }
+
+    const nextToken = generateQrToken();
+    const updated = await query('UPDATE jobs SET qr_token = $1, updated_at = NOW() WHERE id = $2 RETURNING id, qr_token, qr_scans', [nextToken, jobId]);
+    audit(req, 'job.qr_rotated', 'job', jobId);
+    res.json({ message: 'QR link refreshed.', qr_token: updated.rows[0].qr_token, qr_scans: updated.rows[0].qr_scans });
+  } catch (err) {
+    console.error('Rotate job QR error:', err.message);
+    res.status(500).json({ message: 'Failed to refresh job QR code.' });
   }
 });
 

@@ -1,6 +1,6 @@
 import { formatYmd, formatRelativeTime } from '../utils/time';
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { 
   Building2, 
   MapPin, 
@@ -29,9 +29,11 @@ import { formatSalary, formatJobType } from '../utils/format';
 
 export default function JobDetailsPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { t, language } = useLanguage();
+  const autoOpenedApplyRef = useRef(false);
 
   const [job, setJob] = useState(null);
   const [hasApplied, setHasApplied] = useState(false);
@@ -87,7 +89,18 @@ export default function JobDetailsPage() {
       if (e.detail?.jobId === Number(id)) setHasReported(true);
     };
     window.addEventListener('akazi_job_reported', onJobReported);
+    return () => window.removeEventListener('akazi_job_reported', onJobReported);
   }, [id]);
+
+  // Auto-open the application modal when arriving from a "Scan Me" QR link (?apply=1)
+  useEffect(() => {
+    if (autoOpenedApplyRef.current) return;
+    if (searchParams.get('apply') !== '1') return;
+    if (!loading && job && user?.role === 'employee' && !hasApplied && job.status === 'active' && !job.is_expired) {
+      autoOpenedApplyRef.current = true;
+      setApplyModalOpen(true);
+    }
+  }, [loading, job, user, hasApplied, searchParams]);
 
   const handleApplyClick = () => {
     if (!user) {

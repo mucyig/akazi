@@ -14,7 +14,8 @@ import {
   Upload,
   X,
   FileText,
-  Camera
+  Camera,
+  QrCode
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -22,6 +23,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { formatRelativeTime } from '../../utils/time';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { formatSalary, formatJobType } from '../../utils/format';
+import JobQrModal from '../../components/JobQrModal';
 
 export default function EmployerDashboard() {
   const { user, employer, isActiveEmployer, refreshUser } = useAuth();
@@ -48,6 +50,7 @@ export default function EmployerDashboard() {
   const [submittingLogo, setSubmittingLogo] = useState(false);
   const [logoMsg, setLogoMsg] = useState('');
   const [logoErr, setLogoErr] = useState('');
+  const [qrJob, setQrJob] = useState(null);
 
   const loadData = async () => {
     try {
@@ -384,6 +387,16 @@ export default function EmployerDashboard() {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setQrJob(job)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-900 text-xs font-semibold rounded-xl transition shadow-2xs"
+                      title={language === 'rw' ? 'Kora kode ya QR y\'uyu murimo' : 'Get secure QR code for this job'}
+                    >
+                      <QrCode className="w-3.5 h-3.5 text-emerald-800" />
+                      <span>QR</span>
+                    </button>
+
                     <Link
                       to={`/employer/applicants/${job.id}`}
                       className="inline-flex items-center gap-1.5 px-4 py-2 bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-semibold rounded-xl transition shadow-2xs"
@@ -617,6 +630,19 @@ export default function EmployerDashboard() {
             )}
           </div>
         </div>
+      )}
+
+      {/* Modal: Branded Job QR Code */}
+      {qrJob && (
+        <JobQrModal
+          job={qrJob}
+          employer={employerData || employer}
+          onClose={() => setQrJob(null)}
+          onTokenRotated={(jobId, nextToken, nextScans) => {
+            setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, qr_token: nextToken, qr_scans: nextScans } : j)));
+            setQrJob((prev) => (prev && prev.id === jobId ? { ...prev, qr_token: nextToken, qr_scans: nextScans } : prev));
+          }}
+        />
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 // PostgreSQL only. There is no silent fallback database any more: if Postgres is down the server stops.
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 require('../lib/env');
 const { Pool, types } = require('pg');
 
@@ -76,6 +77,8 @@ async function initDb() {
       "ALTER TABLE job_seekers ADD COLUMN IF NOT EXISTS gender VARCHAR(20) DEFAULT 'other'",
       "ALTER TABLE job_seekers DROP COLUMN IF EXISTS national_id",
       "ALTER TABLE audit_log ALTER COLUMN target_id TYPE VARCHAR(255)",
+      "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS qr_token VARCHAR(32)",
+      "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS qr_scans INTEGER NOT NULL DEFAULT 0",
     ];
     for (const sql of migrations) await client.query(sql);
 
@@ -102,6 +105,7 @@ async function initDb() {
       "CREATE INDEX IF NOT EXISTS idx_jobs_active_created ON jobs(status, created_at DESC)",
       "CREATE INDEX IF NOT EXISTS idx_jobs_category ON jobs(category)",
       "CREATE INDEX IF NOT EXISTS idx_jobs_location ON jobs(location)",
+      "CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_qr_token ON jobs(qr_token)",
       "CREATE INDEX IF NOT EXISTS idx_applications_job ON applications(job_id)",
       "CREATE INDEX IF NOT EXISTS idx_applications_employee ON applications(employee_id)",
       "CREATE INDEX IF NOT EXISTS idx_applications_job_status ON applications(job_id, status)",
@@ -130,6 +134,12 @@ async function initDb() {
     }
     // Existing results should not light up the "new result" dot for everyone after the upgrade
     await client.query("UPDATE applications SET status_changed_at = COALESCE(updated_at, created_at), result_seen_at = COALESCE(updated_at, created_at) WHERE status <> 'pending' AND status_changed_at IS NULL");
+
+    // Backfill secure QR tokens for any existing jobs created before QR support
+    const missingQr = await client.query('SELECT id FROM jobs WHERE qr_token IS NULL');
+    for (const row of missingQr.rows) {
+      await client.query('UPDATE jobs SET qr_token = $1 WHERE id = $2 AND qr_token IS NULL', [crypto.randomBytes(8).toString('base64url'), row.id]);
+    }
 
     // 6. Legacy data imports
     await importLegacyChat(client);

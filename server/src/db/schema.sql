@@ -86,6 +86,8 @@ CREATE TABLE IF NOT EXISTS jobs (
   custom_fields JSONB DEFAULT '[]'::jsonb,
   deadline DATE,
   status VARCHAR(30) DEFAULT 'active' CHECK (status IN ('active','closed','removed')),
+  qr_token VARCHAR(32) UNIQUE,
+  qr_scans INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );

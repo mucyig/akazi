@@ -35,6 +35,8 @@ export default function JobsPage() {
   const [openKeys, setOpenKeys] = useState(() => new Set());
   const [reportingJob, setReportingJob] = useState(null);
   const [reportedJobIds, setReportedJobIds] = useState(() => new Set(getReportedJobIds()));
+  const [qrNoticeDismissed, setQrNoticeDismissed] = useState(false);
+  const qrNotice = !qrNoticeDismissed ? params.get('qr') : null;
 
   useEffect(() => {
     const handler = (e) => {
@@ -117,6 +119,18 @@ export default function JobsPage() {
 
   return (
     <div className="page py-10 sm:py-14">
+      {qrNotice && (
+        <div className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-900">
+          <span>
+            {qrNotice === 'unavailable'
+              ? tr('This job QR link is no longer active. Browse other open positions below.', 'Iyi kode ya QR ntigikora. Reba indi myanya ifunguye hasi.')
+              : tr('That QR code link was refreshed or invalid. Browse open positions below.', 'Iyo kode ya QR yahinduwe cyangwa ntikora. Reba imyanya ifunguye hasi.')}
+          </span>
+          <button type="button" onClick={() => setQrNoticeDismissed(true)} aria-label="Dismiss" className="p-1 rounded-full hover:bg-amber-100">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
       <p className="eyebrow">{tr("Browse", "Reba")}</p>
       <h1 className="display mt-2 text-4xl font-bold text-blue-950">{tr("Open positions", "Imyanya ifunguye")}</h1>
 

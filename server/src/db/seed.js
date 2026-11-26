@@ -2,6 +2,10 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { query, initDb } = require('./index');
 
+const kigaliPlusDays = (days) =>
+  new Date(Date.now() + days * 86400000).toLocaleDateString('en-CA', { timeZone: 'Africa/Kigali' });
+const qrToken = () => crypto.randomBytes(8).toString('base64url');
+
 // Demo data for LOCAL DEVELOPMENT ONLY. It deletes everything, so it needs --reset and never runs in production.
 async function seed() {
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed a production database.');
@@ -75,8 +79,8 @@ async function seed() {
     `INSERT INTO jobs (
       employer_id, title, category, job_type, workplace_type, location,
       salary_range, working_conditions, responsibilities, description,
-      requirements, benefits, custom_fields, deadline, status
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+      requirements, benefits, custom_fields, deadline, status, qr_token
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
     [
       hotelEmpId,
       'Restaurant Waitress / Waiter',
@@ -93,8 +97,9 @@ async function seed() {
       JSON.stringify([
         { id: 'experience_years', label: 'Previous experience in restaurant or hotel service (in years or months)', type: 'text', required: true }
       ]),
-      '2026-10-30',
-      'active'
+      kigaliPlusDays(25),
+      'active',
+      qrToken()
     ]
   );
 
@@ -103,8 +108,8 @@ async function seed() {
     `INSERT INTO jobs (
       employer_id, title, category, job_type, workplace_type, location,
       salary_range, working_conditions, responsibilities, description,
-      requirements, benefits, custom_fields, deadline, status
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+      requirements, benefits, custom_fields, deadline, status, qr_token
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
     [
       hotelEmpId,
       'Line Cook / Commis Chef',
@@ -119,8 +124,9 @@ async function seed() {
       '• Culinary arts diploma or vocational certificate from recognized institution\n• At least 1 year of practical kitchen experience\n• Knowledge of food safety and sanitation principles\n• Ability to work efficiently in a high-paced kitchen team',
       'Duty meals, medical insurance coverage, career progression opportunities within hotel group.',
       JSON.stringify([]),
-      '2026-10-25',
-      'active'
+      kigaliPlusDays(20),
+      'active',
+      qrToken()
     ]
   );
 
@@ -129,8 +135,8 @@ async function seed() {
     `INSERT INTO jobs (
       employer_id, title, category, job_type, workplace_type, location,
       salary_range, working_conditions, responsibilities, description,
-      requirements, benefits, custom_fields, deadline, status
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+      requirements, benefits, custom_fields, deadline, status, qr_token
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
     [
       hotelEmpId,
       'Front Desk Receptionist',
@@ -147,8 +153,9 @@ async function seed() {
       JSON.stringify([
         { id: 'languages', label: 'Languages spoken fluently', type: 'text', required: true }
       ]),
-      '2026-11-05',
-      'active'
+      kigaliPlusDays(30),
+      'active',
+      qrToken()
     ]
   );
 

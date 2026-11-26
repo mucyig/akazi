@@ -78,7 +78,10 @@ router.get('/:id', optionalAuth, async (req, res) => {
       return res.status(404).json({ message: 'Employer not found.' });
     }
     const jobs = await query(
-      `SELECT * FROM jobs WHERE employer_id = $1 AND status = 'active'
+      `SELECT id, employer_id, title, category, job_type, workplace_type, location, salary_range,
+              working_conditions, responsibilities, description, requirements, benefits, custom_fields,
+              deadline, status, created_at, updated_at
+       FROM jobs WHERE employer_id = $1 AND status = 'active'
          AND (deadline IS NULL OR deadline >= (NOW() AT TIME ZONE 'Africa/Kigali')::date) ORDER BY created_at DESC`, [id]);
     res.json({ employer, jobs: jobs.rows });
   } catch (err) {

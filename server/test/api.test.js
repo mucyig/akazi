@@ -341,3 +341,45 @@ test('errors never leak internals', async () => {
   const x = await call('GET', '/api/jobs?search=%25%27%3B--');
   assert.equal(x.status, 200, 'search input is parameterised');
 });
+
+test('secure job QR codes redirect safely, track scans, and rotate', async () => {
+  // Public job endpoints must not expose private QR tokens or scan counters
+  const pubList = await call('GET', '/api/jobs');
+  const pubItem = pubList.data.jobs.find((j) => j.id === ctx.job.id);
+  assert.ok(pubItem, 'job visible publicly');
+  assert.equal(pubItem.qr_token, undefined);
+  assert.equal(pubItem.qr_scans, undefined);
+
+  const pubSingle = await call('GET', `/api/jobs/${ctx.job.id}`);
+  assert.equal(pubSingle.data.job.qr_token, undefined);
+
+  // Employer owner sees qr_token and can rotate it
+  const dash = await call('GET', '/api/employers/dashboard', { token: ctx.boss.token });
+  const owned = dash.data.jobs.find((j) => j.id === ctx.job.id);
+  assert.ok(owned.qr_token, 'employer receives job qr_token');
+  const oldToken = owned.qr_token;
+
+  // Scanning redirects safely to the internal job apply route and increments qr_scans
+  const scan1 = await call('GET', `/api/q/${oldToken}`);
+  assert.equal(scan1.status, 302);
+  assert.equal(scan1.res.headers.get('location'), `/jobs/${ctx.job.id}?src=qr&apply=1`);
+
+  const dashAfterScan = await call('GET', '/api/employers/dashboard', { token: ctx.boss.token });
+  assert.equal(dashAfterScan.data.jobs.find((j) => j.id === ctx.job.id).qr_scans, 1);
+
+  // Non-owners cannot rotate the QR token
+  assert.equal((await call('POST', `/api/jobs/${ctx.job.id}/qr/rotate`, { token: ctx.alice.token })).status, 403);
+
+  // Owner rotates token -> old token stops working, new token works
+  const rot = await call('POST', `/api/jobs/${ctx.job.id}/qr/rotate`, { token: ctx.boss.token });
+  assert.equal(rot.status, 200);
+  assert.ok(rot.data.qr_token && rot.data.qr_token !== oldToken);
+
+  const staleScan = await call('GET', `/api/q/${oldToken}`);
+  assert.equal(staleScan.status, 302);
+  assert.equal(staleScan.res.headers.get('location'), '/jobs?qr=invalid');
+
+  const newScan = await call('GET', `/api/q/${rot.data.qr_token}`);
+  assert.equal(newScan.status, 302);
+  assert.equal(newScan.res.headers.get('location'), `/jobs/${ctx.job.id}?src=qr&apply=1`);
+});

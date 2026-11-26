@@ -114,6 +114,7 @@ app.get('/api/stats', async (req, res) => {
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/jobs', require('./routes/jobs'));
+app.use('/api/q', require('./routes/qr').router);
 app.use('/api/applications', require('./routes/applications'));
 app.use('/api/employers', require('./routes/employers'));
 app.use('/api/admin', require('./routes/admin'));
