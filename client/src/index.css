@@ -15,6 +15,22 @@
   --color-blue-800: #164536;
   --color-blue-900: #12382d;
   --color-blue-950: #0a221b;
+  --color-orange-50: #fff4ec;
+  --color-orange-100: #ffe4d1;
+  --color-orange-200: #ffc59f;
+  --color-orange-400: #f08843;
+  --color-orange-500: #e06d26;
+  --color-orange-600: #c45716;
+  --color-orange-700: #9f4311;
+}
+
+:root {
+  --brand-green: #1f6b52;
+  --brand-green-dark: #12382d;
+  --brand-orange: #e06d26;
+  --surface-paper: #faf9f6;
+  --ink: #14201b;
+  --rule-color: #e4e1d8;
 }
 
 @layer base {

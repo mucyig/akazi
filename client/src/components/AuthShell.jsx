@@ -14,18 +14,18 @@ export default function AuthShell({ headline, lead, steps, current = 0, children
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        <path d="M0,90 C35,70 25,25 95,0 L0,0 Z" fill="#17483A" />
-        <path d="M0,90 C35,70 25,25 95,0" fill="none" stroke="#F2C10E" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+        <path d="M0,90 C35,70 25,25 95,0 L0,0 Z" fill="#12382d" />
+        <path d="M0,90 C35,70 25,25 95,0" fill="none" stroke="#e06d26" strokeWidth="3" vectorEffect="non-scaling-stroke" />
       </svg>
 
       <aside className="hidden lg:flex relative overflow-hidden flex-col justify-between bg-blue-950 text-white p-12 xl:p-16">
-        <div className="absolute -right-28 -bottom-28 w-80 h-80 rounded-full bg-amber-500" aria-hidden="true" />
+        <div className="absolute -right-28 -bottom-28 w-80 h-80 rounded-full bg-orange-500" aria-hidden="true" />
         <div className="absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-blue-950" aria-hidden="true" />
         <Link to="/" className="relative flex items-center gap-3 w-fit group" aria-label="Akazi home">
           <img src="/icon-192.png" alt="Akazi logo" className="w-11 h-11 rounded-2xl ring-1 ring-white/15 group-hover:ring-white/30 transition" />
           <span className="flex items-baseline gap-0.5">
             <span className="display text-3xl font-bold">akazi</span>
-            <span className="w-2 h-2 rounded-full bg-amber-500" />
+            <span className="w-2 h-2 rounded-full bg-orange-500" />
           </span>
         </Link>
 
@@ -52,8 +52,8 @@ export default function AuthShell({ headline, lead, steps, current = 0, children
         <p className="relative text-xs text-blue-300">Kigali, Rwanda</p>
       </aside>
 
-      <main className="relative flex flex-col items-center justify-start lg:justify-center px-5 sm:px-8 pt-8 pb-28 lg:py-12">
-        <div className="lg:hidden w-full max-w-md mb-6 text-white">
+      <main className="relative flex flex-col items-center justify-start lg:justify-center px-4 sm:px-8 pt-6 pb-20 lg:py-12">
+        <div className="lg:hidden w-full max-w-md mb-4 text-white">
           <Link to="/" className="inline-flex items-center gap-2.5" aria-label="Akazi home">
             <img src="/icon-192.png" alt="" className="w-9 h-9 rounded-xl ring-1 ring-white/20" />
             <span className="display text-2xl font-bold">akazi</span>

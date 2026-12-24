@@ -13,7 +13,7 @@ import { formatDate, kigaliParts } from '../utils/time';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 const STATUS = {
-  pending: { chip: 'bg-amber-50 text-amber-900 border-amber-200', icon: Clock3, iconCls: 'text-amber-600', rail: 'bg-amber-400' },
+  pending: { chip: 'bg-orange-50 text-orange-900 border-orange-200', icon: Clock3, iconCls: 'text-orange-600', rail: 'bg-orange-500' },
   approved: { chip: 'bg-blue-50 text-blue-900 border-blue-200', icon: CheckCircle2, iconCls: 'text-blue-600', rail: 'bg-blue-600' },
   rejected: { chip: 'bg-zinc-100 text-zinc-700 border-zinc-200', icon: XCircle, iconCls: 'text-zinc-500', rail: 'bg-zinc-300' },
 };
@@ -24,7 +24,7 @@ const parseDetails = (d) => {
   try { return JSON.parse(d); } catch { return {}; }
 };
 
-function InterviewTile({ app, interview, t }) {
+function InterviewTile({ app, interview, t, tr }) {
   const parts = app.interview_at ? kigaliParts(app.interview_at) : null;
   return (
     <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-4 sm:p-5">
@@ -43,11 +43,11 @@ function InterviewTile({ app, interview, t }) {
             <span className="font-semibold text-zinc-900 text-base">
               {parts ? <>{parts.time} <span className="text-xs font-semibold text-blue-700">CAT</span></> : `${interview.date} ${interview.time}`}
             </span>
-            {parts && <span className="block text-xs text-zinc-500">Rwanda time</span>}
+            {parts && <span className="block text-xs text-zinc-500">{tr('Rwanda time', 'Isaha y’u Rwanda')}</span>}
           </div>
           <div className="min-w-0">
             <span className="block text-xs text-zinc-500">{t('applications.location')}</span>
-            <InterviewLocation value={interview.location_or_link} fallback="To be specified" />
+            <InterviewLocation value={interview.location_or_link} fallback={tr('To be specified', 'Bizamenyeshwa')} />
           </div>
         </div>
       </div>
@@ -150,7 +150,7 @@ export default function ApplicationsPage() {
               const interview = parseDetails(app.interview_details);
               const isNew = fresh.has(app.id);
               return (
-                <li key={app.id} className={`relative rounded-3xl border bg-white overflow-hidden transition-shadow ${isNew ? 'border-red-300 shadow-[0_0_0_4px_rgba(239,68,68,0.08)]' : 'rule'}`}>
+                <li key={app.id} className={`relative rounded-3xl border bg-white overflow-hidden transition-shadow ${isNew ? 'border-orange-400 shadow-[0_0_0_4px_rgba(224,109,38,0.12)]' : 'rule'}`}>
                   <span className={`absolute left-0 top-0 bottom-0 w-1.5 ${st.rail}`} aria-hidden="true" />
                   <div className="p-5 sm:p-7 pl-6 sm:pl-9">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -169,7 +169,7 @@ export default function ApplicationsPage() {
                       </div>
                       <div className="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
                         {isNew && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-500 text-white text-xs font-bold px-2.5 py-1">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white text-xs font-bold px-2.5 py-1">
                             <Sparkles className="w-3 h-3" />{tr('New result', 'Igisubizo gishya')}
                           </span>
                         )}
@@ -184,7 +184,7 @@ export default function ApplicationsPage() {
                     <div className="mt-4"><MessageButton appId={app.id} status={app.status} /></div>
 
                     {app.status === 'approved' && (interview.date || app.interview_at) && (
-                      <div className="mt-5"><InterviewTile app={app} interview={interview} t={t} /></div>
+                      <div className="mt-5"><InterviewTile app={app} interview={interview} t={t} tr={tr} /></div>
                     )}
 
                     {app.status === 'rejected' && app.rejection_reason && (

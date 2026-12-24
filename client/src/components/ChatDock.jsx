@@ -54,21 +54,21 @@ function Thread() {
     try { await send(v); setText(''); } catch (e) { /* error shown from context */ } finally { setBusy(false); }
   };
 
-  if (!c) return <div className="flex-1 grid place-items-center text-sm text-zinc-500">{tr(tr("Loading conversation…", "Ikiganiro kiraje…"), "Ikiganiro kiraje…")}</div>;
+  if (!c) return <div className="flex-1 grid place-items-center text-sm text-zinc-500">{tr("Loading conversation…", "Ikiganiro kiraje…")}</div>;
   const chips = c.can_send && thread.messages.length === 0 ? STARTERS[c.my_role].map(([en, rw]) => tr(en, rw)) : [];
 
   return (
     <>
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-zinc-200 bg-white">
-        <button onClick={backToList} className="p-2 -ml-2 rounded-lg hover:bg-zinc-100" aria-label={tr(tr("Back to conversations", "Subira ku biganiro"), "Subira ku biganiro")}><ArrowLeft className="w-5 h-5" /></button>
+      <div className="flex items-center gap-3 px-4 py-3 border-b rule bg-white">
+        <button onClick={backToList} className="p-2 -ml-2 rounded-lg hover:bg-zinc-100" aria-label={tr("Back to conversations", "Subira ku biganiro")}><ArrowLeft className="w-5 h-5" /></button>
         <Avatar name={c.other.name} online={c.other.online} />
         <div className="min-w-0">
           <p className="font-semibold text-zinc-950 truncate">{c.other.name}</p>
-          <p className={`text-xs truncate ${c.other.online ? 'text-emerald-600 font-medium' : 'text-zinc-500'}`}>{seenText(c.other, tr)} · {c.job_title}</p>
+          <p className={`text-xs truncate ${c.other.online ? 'text-blue-700 font-medium' : 'text-zinc-500'}`}>{seenText(c.other, tr)} · {c.job_title}</p>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2 bg-[#f4f6f3]">
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2 bg-[#faf9f6]">
         {thread.messages.length === 0 && (
           <div className="text-center text-sm text-zinc-500 mt-10 px-6">
             {c.waiting_for_employer
@@ -106,12 +106,12 @@ function Thread() {
           )}
           <div className="flex items-end gap-2">
             <textarea
-              value={text} rows={1} maxLength={2000} placeholder={tr(tr("Write a message…", "Andika ubutumwa…"), "Andika ubutumwa…")}
+              value={text} rows={1} maxLength={2000} placeholder={tr("Write a message…", "Andika ubutumwa…")}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }}
               className="flex-1 resize-none max-h-28 px-3.5 py-2.5 rounded-xl border border-zinc-300 text-sm focus:border-blue-600 focus:outline-none"
             />
-            <button onClick={() => submit()} disabled={!text.trim() || busy} className="p-3 rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40" aria-label={tr(tr("Send", "Ohereza"), "Ohereza")}><Send className="w-4 h-4" /></button>
+            <button onClick={() => submit()} disabled={!text.trim() || busy} className="p-3 rounded-xl bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-40" aria-label={tr("Send", "Ohereza")}><Send className="w-4 h-4" /></button>
           </div>
         </div>
       )}
@@ -167,23 +167,23 @@ export default function ChatDock() {
     <>
       {!open && (
         <button onClick={() => openChat()} aria-label={tr("Open messages", "Fungura ubutumwa")}
-          className="fixed bottom-20 right-4 md:bottom-5 md:right-5 z-40 flex items-center gap-2 pl-4 pr-5 py-3 rounded-full bg-blue-700 text-white font-semibold text-sm shadow-xl hover:bg-blue-800 transition shadow-blue-900/20 active:scale-95">
+          className="hidden md:flex fixed bottom-5 right-5 z-40 items-center gap-2 pl-4 pr-5 py-3 rounded-full bg-blue-800 text-white font-semibold text-sm shadow-xl hover:bg-blue-900 transition shadow-blue-900/20 active:scale-95">
           <MessageCircle className="w-5 h-5" />{tr("Messages", "Ubutumwa")}
-          {unreadTotal > 0 && <span className="ml-1 min-w-5 h-5 px-1.5 rounded-full bg-amber-400 text-zinc-900 text-[11px] font-bold grid place-items-center">{unreadTotal}</span>}
+          {unreadTotal > 0 && <span className="ml-1 min-w-5 h-5 px-1.5 rounded-full bg-orange-500 text-white text-[11px] font-bold grid place-items-center">{unreadTotal}</span>}
         </button>
       )}
       {open && (
         <div className="fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-zinc-950/30" onClick={closeChat} />
-          <aside className="anim-slide-in absolute right-0 top-0 h-full w-full sm:w-[420px] bg-white shadow-2xl flex flex-col" role="dialog" aria-label={tr(tr("Messages", "Ubutumwa"), "Ubutumwa")}>
+          <div className="absolute inset-0 bg-blue-950/30" onClick={closeChat} />
+          <aside className="anim-slide-in absolute right-0 top-0 h-full w-full sm:w-[420px] bg-white shadow-2xl flex flex-col" role="dialog" aria-label={tr("Messages", "Ubutumwa")}>
             {!activeId && (
-              <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-200">
-                <h2 className="text-lg font-bold text-zinc-950">{tr(tr("Messages", "Ubutumwa"), "Ubutumwa")}</h2>
-                <button onClick={closeChat} className="p-2 rounded-lg hover:bg-zinc-100" aria-label={tr(tr("Close", "Funga"), "Funga")}><X className="w-5 h-5" /></button>
+              <div className="flex items-center justify-between px-5 py-4 border-b rule">
+                <h2 className="display text-lg font-bold text-blue-950">{tr("Messages", "Ubutumwa")}</h2>
+                <button onClick={closeChat} className="p-2 rounded-lg hover:bg-zinc-100" aria-label={tr("Close", "Funga")}><X className="w-5 h-5" /></button>
               </div>
             )}
             {activeId ? <Thread /> : <List />}
-            {activeId && <button onClick={closeChat} className="absolute top-3 right-3 p-2 rounded-lg hover:bg-zinc-100" aria-label={tr(tr("Close", "Funga"), "Funga")}><X className="w-5 h-5" /></button>}
+            {activeId && <button onClick={closeChat} className="absolute top-3 right-3 p-2 rounded-lg hover:bg-zinc-100" aria-label={tr("Close", "Funga")}><X className="w-5 h-5" /></button>}
           </aside>
         </div>
       )}

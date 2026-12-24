@@ -1,22 +1,18 @@
 import { formatYmd, formatRelativeTime } from '../utils/time';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { 
-  Building2, 
-  MapPin, 
-  Clock, 
-  Calendar, 
-  CheckCircle2, 
-  ArrowLeft, 
-  FileText, 
-  Briefcase,
+import {
+  MapPin,
+  Clock,
+  CheckCircle2,
+  ArrowLeft,
   AlertCircle,
   ShieldCheck,
   BadgeCheck,
   ChevronRight,
   Share2,
   Check,
-  Flag
+  Flag,
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -32,26 +28,26 @@ export default function JobDetailsPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { t, language } = useLanguage();
+  const { t, tr, language } = useLanguage();
   const autoOpenedApplyRef = useRef(false);
 
   const [job, setJob] = useState(null);
   const [hasApplied, setHasApplied] = useState(false);
-  const [application, setApplication] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [roleNotice, setRoleNotice] = useState('');
   const [applyModalOpen, setApplyModalOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [hasReported, setHasReported] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  usePageTitle(job ? `${job.title} · ${job.company_name}` : (language === 'rw' ? 'Umurimo' : 'Job Details'));
+  usePageTitle(job ? `${job.title} — ${job.company_name}` : tr('Job Details', 'Amakuru y’umurimo'));
 
   const handleShare = async () => {
     if (!job) return;
     const shareData = {
-      title: `${job.title} · ${job.company_name} | Akazi`,
-      text: `${job.title} at ${job.company_name} - Akazi (Jobs in Rwanda)`,
+      title: `${job.title} — ${job.company_name} | Akazi`,
+      text: `${job.title} (${job.company_name}) — Akazi`,
       url: window.location.href,
     };
     if (navigator.share) {
@@ -59,7 +55,7 @@ export default function JobDetailsPage() {
         await navigator.share(shareData);
         return;
       } catch {
-        // Fallback to clipboard if share was cancelled or unavailable
+        // Fallback to clipboard
       }
     }
     if (navigator.clipboard) {
@@ -76,10 +72,9 @@ export default function JobDetailsPage() {
         const data = await api.get(`/jobs/${id}`);
         setJob(data.job);
         setHasApplied(data.has_applied);
-        setApplication(data.application);
         setHasReported(Boolean(data.has_reported || isJobReported(id)));
       } catch (err) {
-        setError(err.message || 'Job opening not found.');
+        setError(err.message || tr('Job opening not found.', 'Umurimo ntabwo ubonetse.'));
       } finally {
         setLoading(false);
       }
@@ -90,9 +85,8 @@ export default function JobDetailsPage() {
     };
     window.addEventListener('akazi_job_reported', onJobReported);
     return () => window.removeEventListener('akazi_job_reported', onJobReported);
-  }, [id]);
+  }, [id, tr]);
 
-  // Auto-open the application modal when arriving from a "Scan Me" QR link (?apply=1)
   useEffect(() => {
     if (autoOpenedApplyRef.current) return;
     if (searchParams.get('apply') !== '1') return;
@@ -103,29 +97,32 @@ export default function JobDetailsPage() {
   }, [loading, job, user, hasApplied, searchParams]);
 
   const handleApplyClick = () => {
+    setRoleNotice('');
     if (!user) {
       navigate(`/login?redirect=/jobs/${id}`);
       return;
     }
     if (user.role !== 'employee') {
-      alert(language === 'rw' 
-        ? 'Konti z\'abashaka akazi nizo zishobora gusaba iyi mirimo.' 
-        : 'Only Job Seeker accounts can apply for positions.');
+      setRoleNotice(
+        tr(
+          'Only job seeker accounts can apply for positions.',
+          'Konti z’abashaka akazi nizo zishobora gusaba iyi mirimo.'
+        )
+      );
       return;
     }
     setApplyModalOpen(true);
   };
 
-  const handleApplySuccess = (newApp) => {
+  const handleApplySuccess = () => {
     setHasApplied(true);
-    setApplication(newApp);
     setApplyModalOpen(false);
   };
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center text-zinc-500 py-20 px-4">
-        <div className="w-7 h-7 border-2 border-zinc-900 border-t-transparent rounded-full animate-spin mb-4" />
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-zinc-600 py-20 px-4" role="status">
+        <div className="w-7 h-7 border-2 border-blue-800 border-t-transparent rounded-full animate-spin mb-4" />
         <p className="text-sm font-medium">{t('common.loading')}</p>
       </div>
     );
@@ -134,18 +131,18 @@ export default function JobDetailsPage() {
   if (error || !job) {
     return (
       <div className="max-w-2xl mx-auto py-20 px-4 text-center">
-        <div className="w-12 h-12 rounded-full bg-zinc-100 flex items-center justify-center mx-auto mb-4 text-zinc-600">
+        <div className="w-12 h-12 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center mx-auto mb-4">
           <AlertCircle className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold text-zinc-900">
-          {language === 'rw' ? 'Umurimo ntabwo ubonetse' : 'Position Not Found'}
+        <h2 className="display text-2xl font-bold text-blue-950">
+          {tr('Position not found', 'Umurimo ntabwo ubonetse')}
         </h2>
-        <p className="text-sm text-zinc-500 mt-2 max-w-md mx-auto">
-          {error || (language === 'rw' ? 'Uyu murimo ushobora kuba warakuweho cyangwa warafunzwe.' : 'This job posting may have expired or been removed by the employer.')}
+        <p className="text-sm text-zinc-600 mt-2 max-w-md mx-auto">
+          {error || tr('This job posting may have expired or been removed by the employer.', 'Uyu murimo ushobora kuba warakuweho cyangwa warafunzwe.')}
         </p>
-        <Link 
-          to="/jobs" 
-          className="mt-6 inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-zinc-900 bg-zinc-100 hover:bg-zinc-200 rounded-lg transition"
+        <Link
+          to="/jobs"
+          className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-800 hover:bg-blue-900 rounded-full transition"
         >
           <ArrowLeft className="w-4 h-4" />
           {t('jobDetails.back')}
@@ -154,19 +151,19 @@ export default function JobDetailsPage() {
     );
   }
 
-  // Parse required documents / custom fields
   const customFields = Array.isArray(job.custom_fields)
     ? job.custom_fields
-    : (typeof job.custom_fields === 'string' ? JSON.parse(job.custom_fields || '[]') : []);
+    : typeof job.custom_fields === 'string'
+      ? JSON.parse(job.custom_fields || '[]')
+      : [];
 
-  // Google Jobs Schema (JSON-LD) for rich search engine ranking
   const employmentTypeMap = {
     'full-time': 'FULL_TIME',
     'part-time': 'PART_TIME',
-    'contract': 'CONTRACTOR',
-    'temporary': 'TEMPORARY',
-    'internship': 'INTERN',
-    'volunteer': 'VOLUNTEER',
+    contract: 'CONTRACTOR',
+    temporary: 'TEMPORARY',
+    internship: 'INTERN',
+    volunteer: 'VOLUNTEER',
   };
 
   const schemaJson = {
@@ -174,11 +171,7 @@ export default function JobDetailsPage() {
     '@type': 'JobPosting',
     title: job.title,
     description: `${job.description || ''}\n\n${job.requirements || ''}`,
-    identifier: {
-      '@type': 'PropertyValue',
-      name: job.company_name,
-      value: String(job.id),
-    },
+    identifier: { '@type': 'PropertyValue', name: job.company_name, value: String(job.id) },
     datePosted: job.created_at,
     validThrough: job.deadline ? `${job.deadline}T23:59:59+02:00` : undefined,
     employmentType: employmentTypeMap[job.job_type?.toLowerCase()] || 'FULL_TIME',
@@ -198,231 +191,209 @@ export default function JobDetailsPage() {
     },
   };
 
+  const canApply = !hasApplied && !job.is_expired && job.status === 'active';
+
   return (
-    <div className="min-h-screen bg-zinc-50/50 py-8 text-zinc-900">
+    <div className="min-h-screen bg-[#faf9f6] py-6 sm:py-10 pb-28 md:pb-12 text-zinc-900">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaJson) }} />
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
-        
-        {/* Breadcrumb & Share Actions */}
-        <div className="flex items-center justify-between mb-5">
-          <Link 
-            to="/jobs" 
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-950 transition"
+        {/* Top Breadcrumb & Actions */}
+        <div className="flex items-center justify-between gap-2 mb-5">
+          <Link
+            to="/jobs"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-blue-900 hover:underline"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4" />
             <span>{t('jobDetails.back')}</span>
           </Link>
 
           <div className="flex items-center gap-2">
             {!hasReported ? (
-            <button
-              type="button"
-              onClick={() => setReportModalOpen(true)}
-              aria-label={t('jobDetails.reportJob')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-200 bg-white hover:border-red-300 hover:bg-red-50/50 hover:text-red-700 text-xs font-semibold text-zinc-700 transition active:scale-95 shadow-2xs group"
-            >
-              <Flag className="w-3.5 h-3.5 text-zinc-400 group-hover:text-red-600 transition-colors" />
-              <span>{t('jobDetails.reportJob')}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setReportModalOpen(true)}
+                aria-label={t('jobDetails.reportJob')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border rule bg-white hover:border-red-300 hover:bg-red-50 hover:text-red-700 text-xs font-semibold text-zinc-700 transition"
+              >
+                <Flag className="w-3.5 h-3.5 text-zinc-500" />
+                <span>{t('jobDetails.reportJob')}</span>
+              </button>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-800">
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                <span>{language === 'rw' ? 'Raporo yatanzwe' : 'Reported'}</span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-blue-200 bg-blue-50 text-xs font-semibold text-blue-900">
+                <Check className="w-3.5 h-3.5 text-blue-700" />
+                <span>{tr('Reported', 'Raporo yatanzwe')}</span>
               </span>
             )}
 
-          <button
-            type="button"
-            onClick={handleShare}
-            aria-label={language === 'rw' ? 'Sangiza uyu murimo' : 'Share this job'}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50 text-xs font-semibold text-zinc-700 transition active:scale-95 shadow-2xs"
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="text-emerald-700">{language === 'rw' ? 'Byakoporowe!' : 'Link copied!'}</span>
-              </>
-            ) : (
-              <>
-                <Share2 className="w-3.5 h-3.5 text-zinc-500" />
-                <span>{language === 'rw' ? 'Sangiza' : 'Share'}</span>
-              </>
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label={tr('Share this job', 'Sangiza uyu murimo')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border rule bg-white hover:border-blue-600 text-xs font-semibold text-zinc-700 transition"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-blue-700" />
+                  <span className="text-blue-800">{tr('Link copied!', 'Byakoporowe!')}</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-3.5 h-3.5 text-zinc-500" />
+                  <span>{tr('Share', 'Sangiza')}</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Document-style Card */}
-        <article className="bg-white rounded-2xl border border-zinc-200/80 shadow-xs overflow-hidden">
-          
-          {/* Header */}
-          <div className="p-6 sm:p-8 border-b border-zinc-100 bg-gradient-to-b from-zinc-50/40 to-white">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
+        {roleNotice && (
+          <div role="alert" className="mb-4 p-3.5 rounded-2xl border border-orange-200 bg-orange-50 text-orange-950 text-xs sm:text-sm flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
+            <span>{roleNotice}</span>
+          </div>
+        )}
+
+        <article className="bg-white rounded-3xl border rule shadow-xs overflow-hidden">
+          <div className="p-5 sm:p-8 border-b rule bg-[#fcfbf8]">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
               <div>
                 <div className="flex items-center gap-3 mb-3">
                   {job.logo_url ? (
-                    <img src={job.logo_url} alt={job.company_name} className="w-12 h-12 rounded-xl object-contain border border-zinc-200 bg-white p-1 shrink-0" />
+                    <img
+                      src={job.logo_url}
+                      alt={job.company_name}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-12 h-12 rounded-xl object-contain border rule bg-white p-1 shrink-0"
+                    />
                   ) : (
-                    <div className="w-12 h-12 rounded-xl bg-zinc-900 text-white font-bold text-lg grid place-items-center shrink-0">
-                      {job.company_name ? job.company_name[0] : 'C'}
+                    <div className="w-12 h-12 rounded-xl bg-blue-900 text-white display font-bold text-xl grid place-items-center shrink-0">
+                      {job.company_name ? job.company_name[0] : 'A'}
                     </div>
                   )}
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-600">
-                      <span className="font-bold text-zinc-900">{job.company_name}</span>
-                      {job.is_verified && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200" title="Verified Business">
-                          <BadgeCheck className="w-3.5 h-3.5 text-blue-600" />
-                          <span>{language === 'rw' ? 'Wemewe' : 'Verified'}</span>
-                        </span>
-                      )}
-                    </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-zinc-700">
+                    <span className="font-bold text-blue-950 text-sm">{job.company_name}</span>
+                    {job.is_verified && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                        <BadgeCheck className="w-3.5 h-3.5 text-blue-600" />
+                        <span>{tr('Verified', 'Wemewe')}</span>
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950">
+                <h1 className="display text-2xl sm:text-4xl font-bold tracking-tight text-blue-950 leading-tight">
                   {job.title}
                 </h1>
 
-                <div className="flex flex-wrap items-center gap-y-2 gap-x-4 mt-3 text-xs text-zinc-600">
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-zinc-400" />
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs sm:text-sm text-zinc-600">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-zinc-500" />
                     {job.location}
                   </span>
-                  <span>•</span>
-                  <span className="font-medium text-zinc-800">
+                  <span className="font-semibold text-blue-900">
                     {formatJobType(job.job_type, language)}
                   </span>
-                  {job.category && (
-                    <>
-                      <span>•</span>
-                      <span className="text-zinc-600">{job.category}</span>
-                    </>
-                  )}
+                  {job.category && <span className="text-zinc-600">{job.category}</span>}
                   {job.created_at && (
-                    <>
-                      <span>•</span>
-                      <span className="inline-flex items-center gap-1 text-zinc-500">
-                        <Clock className="w-3.5 h-3.5 text-zinc-400" />
-                        {formatRelativeTime(job.created_at, language)}
-                      </span>
-                    </>
+                    <span className="inline-flex items-center gap-1 text-zinc-500">
+                      <Clock className="w-3.5 h-3.5" />
+                      {formatRelativeTime(job.created_at, language)}
+                    </span>
                   )}
                 </div>
               </div>
 
-              {/* Primary Call to Action */}
-              <div className="shrink-0 pt-2 sm:pt-0">
+              <div className="hidden sm:block shrink-0">
                 {hasApplied ? (
-                  <div className="space-y-1.5 text-right sm:text-left">
-                    <div className="inline-flex items-center gap-2 px-3.5 py-2 bg-zinc-900 text-white font-medium text-xs rounded-xl shadow-xs">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <div className="space-y-1.5 text-right">
+                    <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-900 text-white font-semibold text-xs rounded-full">
+                      <CheckCircle2 className="w-4 h-4 text-orange-400" />
                       <span>{t('jobDetails.alreadyApplied')}</span>
                     </div>
-                    <Link
-                      to="/applications"
-                      className="block text-xs text-zinc-500 hover:text-zinc-900 underline underline-offset-2"
-                    >
+                    <Link to="/applications" className="block text-xs text-blue-800 hover:underline font-medium">
                       {t('jobDetails.viewApplicationStatus')}
                     </Link>
                   </div>
-                ) : (job.is_expired || job.status !== 'active') ? (
-                  <span className="inline-flex items-center px-4 py-2.5 rounded-xl bg-zinc-100 text-zinc-600 text-xs font-semibold">
-                    {language === 'rw' ? 'Gusaba byarafunzwe' : 'Applications closed'}
+                ) : !canApply ? (
+                  <span className="inline-flex items-center px-4 py-2.5 rounded-full bg-zinc-100 text-zinc-700 text-xs font-semibold">
+                    {tr('Applications closed', 'Gusaba byarafunzwe')}
                   </span>
                 ) : (
                   <button
+                    type="button"
                     onClick={handleApplyClick}
-                    className="w-full sm:w-auto px-7 py-3 bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-sm rounded-xl transition shadow-xs flex items-center justify-center gap-2 focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 active:scale-95"
+                    className="px-7 py-3 bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm rounded-full transition shadow-xs"
                   >
-                    <span>{t('jobDetails.applyButton')}</span>
+                    {t('jobDetails.applyButton')}
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Quick Fact Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-zinc-100 text-xs">
-              <div className="p-3 rounded-xl bg-zinc-50/70 border border-zinc-100">
-                <span className="text-zinc-400 block text-[11px] mb-1">{t('jobDetails.salary')}</span>
-                <span className="font-semibold text-zinc-900 text-sm">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t rule text-xs">
+              <div className="p-3 rounded-xl bg-white border rule">
+                <span className="text-zinc-600 block text-[11px] mb-1">{t('jobDetails.salary')}</span>
+                <span className="font-semibold text-blue-950 text-sm">
                   {formatSalary(job.salary_range) || t('jobDetails.salaryNotSpecified')}
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-zinc-50/70 border border-zinc-100">
-                <span className="text-zinc-400 block text-[11px] mb-1">{t('jobDetails.jobType')}</span>
-                <span className="font-semibold text-zinc-900 text-sm">
+              <div className="p-3 rounded-xl bg-white border rule">
+                <span className="text-zinc-600 block text-[11px] mb-1">{t('jobDetails.jobType')}</span>
+                <span className="font-semibold text-blue-950 text-sm">
                   {formatJobType(job.job_type, language)}
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-zinc-50/70 border border-zinc-100">
-                <span className="text-zinc-400 block text-[11px] mb-1">{language === 'rw' ? 'Byashyizweho' : 'Posted'}</span>
-                <span className="font-semibold text-zinc-900 text-sm">
+              <div className="p-3 rounded-xl bg-white border rule">
+                <span className="text-zinc-600 block text-[11px] mb-1">{tr('Posted', 'Byashyizweho')}</span>
+                <span className="font-semibold text-blue-950 text-sm">
                   {job.created_at ? formatRelativeTime(job.created_at, language) : '—'}
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-zinc-50/70 border border-zinc-100">
-                <span className="text-zinc-400 block text-[11px] mb-1">{t('jobDetails.deadline')}</span>
-                <span className="font-semibold text-zinc-900 text-sm">
+              <div className="p-3 rounded-xl bg-white border rule">
+                <span className="text-zinc-600 block text-[11px] mb-1">{t('jobDetails.deadline')}</span>
+                <span className="font-semibold text-blue-950 text-sm">
                   {job.deadline ? formatYmd(job.deadline) : t('jobDetails.deadlineNotSpecified')}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Body Sections */}
-          <div className="p-6 sm:p-8 space-y-8 text-sm">
-            
-            {/* Working Conditions & Schedule */}
+          <div className="p-5 sm:p-8 space-y-7 text-sm">
             {job.working_conditions && (
-              <section className="space-y-2.5">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                  {t('jobDetails.workingConditions')}
-                </h2>
-                <div className="p-4 rounded-xl bg-zinc-50/80 border border-zinc-200/60 text-zinc-800 leading-relaxed whitespace-pre-line text-sm">
+              <section className="space-y-2">
+                <h2 className="text-sm font-bold text-blue-950">{t('jobDetails.workingConditions')}</h2>
+                <div className="p-4 rounded-2xl bg-[#faf9f6] border rule text-zinc-800 leading-relaxed whitespace-pre-line">
                   {job.working_conditions}
                 </div>
               </section>
             )}
 
-            {/* Responsibilities */}
-            <section className="space-y-2.5">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                {t('jobDetails.responsibilities')}
-              </h2>
-              <div className="text-zinc-700 leading-relaxed whitespace-pre-line text-sm">
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold text-blue-950">{t('jobDetails.responsibilities')}</h2>
+              <div className="text-zinc-700 leading-relaxed whitespace-pre-line">
                 {job.responsibilities || job.description}
               </div>
             </section>
 
-            {/* Requirements */}
-            <section className="space-y-2.5">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                {t('jobDetails.requirements')}
-              </h2>
-              <div className="p-4 rounded-xl bg-zinc-50/80 border border-zinc-200/60 text-zinc-800 leading-relaxed whitespace-pre-line text-sm">
+            <section className="space-y-2">
+              <h2 className="text-sm font-bold text-blue-950">{t('jobDetails.requirements')}</h2>
+              <div className="p-4 rounded-2xl bg-[#faf9f6] border rule text-zinc-800 leading-relaxed whitespace-pre-line">
                 {job.requirements}
               </div>
             </section>
 
-            {/* Application Requirements specified by employer */}
             {customFields.length > 0 && (
-              <section className="space-y-2.5 pt-4 border-t border-zinc-100">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                  {t('jobDetails.requiredDocuments')}
-                </h2>
-                <ul className="space-y-2 text-xs text-zinc-700">
+              <section className="space-y-2.5 pt-4 border-t rule">
+                <h2 className="text-sm font-bold text-blue-950">{t('jobDetails.requiredDocuments')}</h2>
+                <ul className="space-y-2 text-xs sm:text-sm text-zinc-700">
                   {customFields.map((field, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-zinc-900 mt-1.5 shrink-0" />
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-orange-500 mt-2 shrink-0" />
                       <div>
                         <span className="font-semibold text-zinc-900">{field.label}</span>
-                        {field.required && (
-                          <span className="ml-1.5 text-zinc-400 font-normal">({t('common.required')})</span>
-                        )}
-                        {field.description && (
-                          <p className="text-zinc-500 mt-0.5">{field.description}</p>
-                        )}
+                        {field.required && <span className="ml-1.5 text-zinc-500">({t('common.required')})</span>}
+                        {field.description && <p className="text-zinc-600 mt-0.5">{field.description}</p>}
                       </div>
                     </li>
                   ))}
@@ -430,88 +401,94 @@ export default function JobDetailsPage() {
               </section>
             )}
 
-            {/* About the Business */}
-            <section className="pt-6 border-t border-zinc-100 space-y-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                {t('jobDetails.aboutEmployer')}
-              </h2>
-              <div className="flex items-center gap-2 mt-1">
+            <section className="pt-5 border-t rule space-y-2">
+              <h2 className="text-sm font-bold text-blue-950">{t('jobDetails.aboutEmployer')}</h2>
+              <div className="flex items-center gap-2.5 mt-1">
                 {job.logo_url && (
-                  <img src={job.logo_url} alt={job.company_name} className="w-8 h-8 rounded-lg object-contain border border-zinc-200 bg-white p-0.5" />
+                  <img src={job.logo_url} alt={job.company_name} loading="lazy" decoding="async" className="w-8 h-8 rounded-lg object-contain border rule bg-white p-0.5" />
                 )}
-                <span className="font-bold text-sm text-zinc-950 flex items-center gap-1.5">
+                <span className="font-bold text-blue-950 flex items-center gap-1.5">
                   {job.company_name}
-                  {job.is_verified && (
-                    <BadgeCheck className="w-4 h-4 text-blue-600 shrink-0 inline" title="Verified Business" />
-                  )}
+                  {job.is_verified && <BadgeCheck className="w-4 h-4 text-blue-600 shrink-0" title={tr('Verified Business', 'Ikigo cyemewe')} />}
                 </span>
               </div>
-              <div className="text-xs text-zinc-600 leading-relaxed mt-1">
-                {job.employer_description || (language === 'rw' 
-                  ? 'Ubucuruzi bwiyandikishije kuri Akazi.' 
-                  : 'Registered business on Akazi platform.')}
-              </div>
+              <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+                {job.employer_description || tr('Registered business on Akazi platform.', 'Ubucuruzi bwiyandikishije kuri Akazi.')}
+              </p>
             </section>
 
-            {/* Trust & Safety Reporting Notice */}
-            <section className="pt-6 border-t border-zinc-100">
+            <section className="pt-5 border-t rule">
               {!hasReported ? (
-                <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="flex items-start sm:flex-center gap-2.5 text-zinc-600">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
+                <div className="rounded-2xl border rule bg-[#faf9f6] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="flex items-start sm:items-center gap-2.5 text-zinc-700">
+                    <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0 mt-0.5 sm:mt-0" />
                     <span>{t('jobDetails.reportNotice')}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setReportModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 font-semibold text-red-600 hover:text-red-700 hover:underline shrink-0"
+                    className="inline-flex items-center gap-1.5 font-semibold text-red-700 hover:underline shrink-0"
                   >
-                    <Flag className="w-3.5 h-3.5 text-red-500" />
+                    <Flag className="w-3.5 h-3.5" />
                     <span>{t('jobDetails.reportLink')}</span>
                   </button>
                 </div>
               ) : (
-                <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-4 flex items-center gap-2.5 text-xs text-emerald-900">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{language === 'rw' ? 'Wamaze gutanga raporo kuri iri tangazo. Itsinda riracyarisuzuma.' : 'You have reported this job listing. Our moderation team is actively reviewing it.'}</span>
+                <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 flex items-center gap-2.5 text-xs text-blue-950">
+                  <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
+                  <span>{tr('You have reported this job listing. Our moderation team is actively reviewing it.', 'Wamaze gutanga raporo kuri iri tangazo. Itsinda riracyarisuzuma.')}</span>
                 </div>
               )}
             </section>
 
-            {/* Bottom Apply Action */}
-            <div className="pt-6 border-t border-zinc-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <p className="text-xs text-zinc-500">
-                {!user ? t('jobDetails.signInToApply') : ''}
-              </p>
-              
-              {!hasApplied && (job.is_expired || job.status !== 'active') ? (
-                <span className="inline-flex items-center px-4 py-2.5 rounded-xl bg-zinc-100 text-zinc-600 text-xs font-semibold">
-                  {language === 'rw' ? 'Gusaba byarafunzwe' : 'Applications closed'}
-                </span>
-              ) : !hasApplied ? (
+            <div className="hidden sm:flex pt-5 border-t rule items-center justify-between gap-4">
+              <p className="text-xs text-zinc-600">{!user ? t('jobDetails.signInToApply') : ''}</p>
+              {canApply ? (
                 <button
+                  type="button"
                   onClick={handleApplyClick}
-                  className="w-full sm:w-auto px-8 py-3 bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-sm rounded-xl transition shadow-xs focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2"
+                  className="px-8 py-3 bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm rounded-full transition"
                 >
                   {t('jobDetails.applyButton')}
                 </button>
-              ) : (
-                <Link
-                  to="/applications"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-900 hover:underline"
-                >
+              ) : hasApplied ? (
+                <Link to="/applications" className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-800 hover:underline">
                   <span>{t('jobDetails.viewApplicationStatus')}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
-              )}
+              ) : null}
             </div>
-
           </div>
         </article>
-
       </div>
 
-      {/* Dynamic Conversational Application Modal */}
+      {/* Sticky mobile action bar above MobileBottomNav */}
+      <div className="md:hidden fixed bottom-14 inset-x-0 z-30 bg-[#faf9f6]/95 backdrop-blur border-t rule px-4 py-2.5">
+        <div className="max-w-lg mx-auto flex items-center justify-between gap-3">
+          {hasApplied ? (
+            <Link
+              to="/applications"
+              className="w-full py-2.5 px-4 rounded-full bg-blue-900 text-white text-xs font-semibold flex items-center justify-center gap-2"
+            >
+              <CheckCircle2 className="w-4 h-4 text-orange-400" />
+              <span>{t('jobDetails.alreadyApplied')}</span>
+            </Link>
+          ) : !canApply ? (
+            <span className="w-full py-2.5 px-4 rounded-full bg-zinc-200 text-zinc-700 text-xs font-semibold text-center">
+              {tr('Applications closed', 'Gusaba byarafunzwe')}
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={handleApplyClick}
+              className="w-full py-3 px-5 rounded-full bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold transition"
+            >
+              {t('jobDetails.applyButton')}
+            </button>
+          )}
+        </div>
+      </div>
+
       {applyModalOpen && (
         <ApplyModal
           job={job}
@@ -520,12 +497,14 @@ export default function JobDetailsPage() {
         />
       )}
 
-      {/* Community Report Modal */}
       {reportModalOpen && (
         <ReportJobModal
           job={job}
           onClose={() => setReportModalOpen(false)}
-          onReportSuccess={() => { setHasReported(true); markJobReported(job?.id); }}
+          onReportSuccess={() => {
+            setHasReported(true);
+            markJobReported(job?.id);
+          }}
         />
       )}
     </div>
