@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useNotifications } from '../context/NotificationContext';
 import InterviewLocation from '../components/InterviewLocation';
+import InterviewConfetti from '../components/InterviewConfetti';
 import ReportJobModal from '../components/ReportJobModal';
 import { getReportedJobIds, markJobReported } from '../utils/reportedJobs';
 import { formatDate, kigaliParts } from '../utils/time';
@@ -119,9 +120,15 @@ export default function ApplicationsPage() {
 
   const statusText = { pending: t('applications.statusPending'), approved: t('applications.statusApproved'), rejected: t('applications.statusRejected') };
   const statusDesc = { pending: t('applications.statusPendingDesc'), approved: t('applications.statusApprovedDesc'), rejected: t('applications.statusRejectedDesc') };
+  const hasInterviewInvite = applications.some((app) => {
+    if (app.status !== 'approved') return false;
+    const interview = parseDetails(app.interview_details);
+    return Boolean(interview.date || app.interview_at);
+  });
 
   return (
     <div className="page w-full py-10">
+      <InterviewConfetti active={hasInterviewInvite} />
       <div className="max-w-3xl mx-auto">
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b rule">
           <div>

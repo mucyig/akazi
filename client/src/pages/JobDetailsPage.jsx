@@ -194,7 +194,7 @@ export default function JobDetailsPage() {
   const canApply = !hasApplied && !job.is_expired && job.status === 'active';
 
   return (
-    <div className="min-h-screen bg-[#faf9f6] py-6 sm:py-10 pb-28 md:pb-12 text-zinc-900">
+    <div className="min-h-screen bg-[#faf9f6] py-6 sm:py-10 pb-12 text-zinc-900">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaJson) }} />
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
         {/* Top Breadcrumb & Actions */}
@@ -304,9 +304,9 @@ export default function JobDetailsPage() {
                 </div>
               </div>
 
-              <div className="hidden sm:block shrink-0">
+              <div className="shrink-0">
                 {hasApplied ? (
-                  <div className="space-y-1.5 text-right">
+                  <div className="space-y-1.5 sm:text-right">
                     <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-900 text-white font-semibold text-xs rounded-full">
                       <CheckCircle2 className="w-4 h-4 text-orange-400" />
                       <span>{t('jobDetails.alreadyApplied')}</span>
@@ -323,7 +323,7 @@ export default function JobDetailsPage() {
                   <button
                     type="button"
                     onClick={handleApplyClick}
-                    className="px-7 py-3 bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm rounded-full transition shadow-xs"
+                    className="w-full sm:w-auto px-7 py-3 bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm rounded-full transition shadow-xs"
                   >
                     {t('jobDetails.applyButton')}
                   </button>
@@ -441,18 +441,18 @@ export default function JobDetailsPage() {
               )}
             </section>
 
-            <div className="hidden sm:flex pt-5 border-t rule items-center justify-between gap-4">
-              <p className="text-xs text-zinc-600">{!user ? t('jobDetails.signInToApply') : ''}</p>
+            <div className="flex flex-col sm:flex-row pt-5 border-t rule items-stretch sm:items-center justify-between gap-4">
+              {!user && <p className="text-xs text-zinc-600">{t('jobDetails.signInToApply')}</p>}
               {canApply ? (
                 <button
                   type="button"
                   onClick={handleApplyClick}
-                  className="px-8 py-3 bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm rounded-full transition"
+                  className="w-full sm:w-auto sm:ml-auto px-8 py-3 bg-blue-800 hover:bg-blue-900 text-white font-semibold text-sm rounded-full transition"
                 >
                   {t('jobDetails.applyButton')}
                 </button>
               ) : hasApplied ? (
-                <Link to="/applications" className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-800 hover:underline">
+                <Link to="/applications" className="inline-flex items-center justify-center sm:ml-auto gap-1.5 text-xs font-semibold text-blue-800 hover:underline">
                   <span>{t('jobDetails.viewApplicationStatus')}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
@@ -460,33 +460,6 @@ export default function JobDetailsPage() {
             </div>
           </div>
         </article>
-      </div>
-
-      {/* Sticky mobile action bar above MobileBottomNav */}
-      <div className="md:hidden fixed bottom-14 inset-x-0 z-30 bg-[#faf9f6]/95 backdrop-blur border-t rule px-4 py-2.5">
-        <div className="max-w-lg mx-auto flex items-center justify-between gap-3">
-          {hasApplied ? (
-            <Link
-              to="/applications"
-              className="w-full py-2.5 px-4 rounded-full bg-blue-900 text-white text-xs font-semibold flex items-center justify-center gap-2"
-            >
-              <CheckCircle2 className="w-4 h-4 text-orange-400" />
-              <span>{t('jobDetails.alreadyApplied')}</span>
-            </Link>
-          ) : !canApply ? (
-            <span className="w-full py-2.5 px-4 rounded-full bg-zinc-200 text-zinc-700 text-xs font-semibold text-center">
-              {tr('Applications closed', 'Gusaba byarafunzwe')}
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={handleApplyClick}
-              className="w-full py-3 px-5 rounded-full bg-blue-800 hover:bg-blue-900 text-white text-sm font-semibold transition"
-            >
-              {t('jobDetails.applyButton')}
-            </button>
-          )}
-        </div>
       </div>
 
       {applyModalOpen && (
