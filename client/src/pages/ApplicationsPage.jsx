@@ -120,11 +120,7 @@ export default function ApplicationsPage() {
 
   const statusText = { pending: t('applications.statusPending'), approved: t('applications.statusApproved'), rejected: t('applications.statusRejected') };
   const statusDesc = { pending: t('applications.statusPendingDesc'), approved: t('applications.statusApprovedDesc'), rejected: t('applications.statusRejectedDesc') };
-  const hasInterviewInvite = applications.some((app) => {
-    if (app.status !== 'approved') return false;
-    const interview = parseDetails(app.interview_details);
-    return Boolean(interview.date || app.interview_at);
-  });
+  const hasInterviewInvite = applications.some((app) => app.status === 'approved');
 
   return (
     <div className="page w-full py-10">

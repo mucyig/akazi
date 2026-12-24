@@ -36,29 +36,36 @@ export default function InterviewConfetti({ active }) {
     resize();
     window.addEventListener('resize', resize);
 
-    const count = width < 640 ? 45 : 75;
+    const isMobile = width < 640;
+    const count = isMobile ? 140 : 240;
+
     const particles = Array.from({ length: count }, (_, i) => {
-      const fromLeft = i % 2 === 0;
-      const spreadAngle = fromLeft
-        ? (-Math.PI / 3) + (Math.random() * 0.55 - 0.2)
-        : (-2 * Math.PI / 3) + (Math.random() * 0.55 - 0.35);
-      const speed = (width < 640 ? 6 : 8) + Math.random() * 7;
+      // Mix of full-width top shower and mid-screen radial bursts so the whole viewport fills
+      const isBurst = i % 3 === 0;
+      const x = Math.random() * width;
+      const y = isBurst ? height * (0.15 + Math.random() * 0.45) : -20 - Math.random() * height * 0.35;
+      const angle = isBurst ? Math.random() * Math.PI * 2 : Math.PI / 2 + (Math.random() - 0.5) * 0.8;
+      const speed = isBurst ? (isMobile ? 140 : 200) + Math.random() * 220 : (isMobile ? 120 : 150) + Math.random() * 180;
+
       return {
-        x: fromLeft ? width * (0.12 + Math.random() * 0.2) : width * (0.68 + Math.random() * 0.2),
-        y: height * (0.18 + Math.random() * 0.12),
-        vx: Math.cos(spreadAngle) * speed,
-        vy: Math.sin(spreadAngle) * speed - Math.random() * 2,
-        w: 6 + Math.random() * 5,
-        h: 4 + Math.random() * 4,
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: isBurst ? Math.sin(angle) * speed - 90 : Math.abs(Math.sin(angle) * speed),
+        w: 7 + Math.random() * 7,
+        h: 5 + Math.random() * 5,
         rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.22,
+        vRot: (Math.random() - 0.5) * 6,
+        tilt: Math.random() * Math.PI * 2,
+        vTilt: 3 + Math.random() * 4,
         color: BRAND_COLORS[i % BRAND_COLORS.length],
+        gravity: 240 + Math.random() * 120,
         drag: 0.985,
-        gravity: 0.22 + Math.random() * 0.08,
       };
     });
 
     const start = performance.now();
+    let last = start;
     let rafId = 0;
 
     const tick = (now) => {
@@ -69,17 +76,31 @@ export default function InterviewConfetti({ active }) {
         return;
       }
 
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      const damping = Math.pow(0.985, dt * 60);
+
       ctx.clearRect(0, 0, width, height);
       for (const p of particles) {
-        p.vx *= p.drag;
-        p.vy = p.vy * p.drag + p.gravity;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.rot += p.vRot;
+        p.vx *= damping;
+        p.vy = p.vy * damping + p.gravity * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vRot * dt;
+        p.tilt += p.vTilt * dt;
+
+        // Recycle particles that fall off the bottom during the first 2.6s so screen stays full
+        if (p.y > height + 24 && elapsed < 2600) {
+          p.y = -16;
+          p.x = Math.random() * width;
+          p.vy = 110 + Math.random() * 160;
+          p.vx = (Math.random() - 0.5) * 140;
+        }
 
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
+        ctx.scale(1, Math.cos(p.tilt));
         ctx.fillStyle = p.color;
         ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
         ctx.restore();
